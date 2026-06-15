@@ -1,0 +1,165 @@
+import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import { BsThreeDotsVertical, BsChatLeftTextFill, BsSearch } from "react-icons/bs";
+import { MdDonutLarge } from "react-icons/md";
+
+function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers}){
+    const [data,setdata]=useState([])
+    const [searchQuery, setSearchQuery] = useState("");
+    const currentUser = useSelector((state) => state.auth.user);
+
+    async function fetchusers() {
+    try {
+        const res=await fetch(`http://localhost:3001/api/all/users`,{
+            method:"GET",
+            credentials:"include",
+            headers:{
+                "content-Type":"application/json"
+            }
+        })
+        if(res.ok){
+            const data = await res.json();
+            setdata(data.payload)
+             console.log(data)
+        }
+    } catch (error) {
+        console.log(error);
+        
+    }
+}
+    useEffect(()=>{
+        fetchusers()
+    },[])
+     useEffect(() => {
+    if (!selectedUser) return;
+
+    const createChat = async () => {
+      try {
+        const res = await fetch(
+          "http://localhost:3001/chat/create/chat",
+          {
+            method: "POST",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+            },
+           body: JSON.stringify({
+  receiverid: selectedUser._id,
+})
+          }
+        );
+
+        const data = await res.json();
+        console.log("chatdataAPI", data);
+       setchatid(data.chat._id)
+      } catch (error) {
+        console.log(error);
+      }
+    };
+
+    createChat();
+  }, [selectedUser]);
+
+  const filteredUsers = data?.filter(u => 
+      u.username?.toLowerCase().includes(searchQuery.toLowerCase())
+  ) || [];
+
+  const getAvatar = (userObj) => {
+      return userObj?.profilePic || `https://api.dicebear.com/7.x/initials/svg?seed=${userObj?.username || 'User'}`;
+  };
+
+  return (
+      <div className="w-[30%] min-w-[340px] max-w-[420px] h-full bg-[#111b21] border-r border-[#222e35] flex flex-col select-none shrink-0">
+          {/* Sidebar Header */}
+          <div className="h-[60px] bg-[#202c33] flex items-center justify-between px-4 py-2 shrink-0">
+              <div className="flex items-center space-x-3">
+                  <img 
+                      src={getAvatar(currentUser)} 
+                      alt="Profile" 
+                      className="w-10 h-10 rounded-full object-cover border border-[#222e35]"
+                  />
+                  <span className="font-semibold text-sm text-[#e9edef] hidden sm:inline truncate max-w-[120px]">
+                      {currentUser?.username || "Me"}
+                  </span>
+              </div>
+              
+              <div className="flex items-center space-x-5 text-[#aebac1]">
+                  <button className="hover:text-[#e9edef] transition cursor-pointer" title="Status">
+                      <MdDonutLarge className="text-xl" />
+                  </button>
+                  <button className="hover:text-[#e9edef] transition cursor-pointer" title="New Chat">
+                      <BsChatLeftTextFill className="text-lg" />
+                  </button>
+                  <button className="hover:text-[#e9edef] transition cursor-pointer" title="Menu">
+                      <BsThreeDotsVertical className="text-lg" />
+                  </button>
+              </div>
+          </div>
+
+          {/* Search Bar Container */}
+          <div className="bg-[#111b21] p-2 border-b border-[#222e35]/50 shrink-0">
+              <div className="bg-[#202c33] flex items-center px-3 py-1.5 rounded-lg space-x-3">
+                  <BsSearch className="text-[#8696a0] text-sm shrink-0" />
+                  <input 
+                      type="text" 
+                      placeholder="Search or start new chat" 
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="bg-transparent text-sm text-[#e9edef] placeholder-[#8696a0] w-full focus:outline-none"
+                  />
+              </div>
+          </div>
+
+          {/* Users List */}
+          <div className="flex-grow overflow-y-auto divide-y divide-[#222e35]/10">
+              {filteredUsers.length === 0 ? (
+                  <div className="text-center text-[#8696a0] text-sm py-8 px-4">
+                      No users found
+                  </div>
+              ) : (
+                  filteredUsers.map((val, idx) => {
+                      const isSelected = selectedUser?._id === val._id;
+                      const isOnline = onlineUsers?.includes(val._id); // Check online status
+                      
+                      return (
+                          <div 
+                              key={idx}
+                              onClick={() => setSelectedUser(val)}
+                              className={`flex items-center px-3 py-3 cursor-pointer transition-all duration-150 ${
+                                  isSelected ? "bg-[#2a3942]" : "hover:bg-[#202c33]"
+                              }`}
+                          >
+                              {/* Avatar with Online indicator dot */}
+                              <div className="relative mr-4 shrink-0">
+                                  <img 
+                                      src={getAvatar(val)} 
+                                      alt={val?.username} 
+                                      className="w-12 h-12 rounded-full object-cover border border-[#222e35]"
+                                  />
+                                  {isOnline && (
+                                      <span className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 bg-[#00a884] border-2 border-[#111b21] rounded-full"></span>
+                                  )}
+                              </div>
+                              
+                              <div className="flex-1 min-w-0 pb-1">
+                                  <div className="flex justify-between items-baseline mb-1">
+                                      <h3 className="font-medium text-[#e9edef] truncate text-[15px]">
+                                          {val?.username}
+                                      </h3>
+                                      <span className={`text-[11px] ${isOnline ? "text-[#00a884] font-medium" : "text-[#8696a0]"}`}>
+                                          {isOnline ? "Online" : "Offline"}
+                                      </span>
+                                  </div>
+                                  <p className="text-sm text-[#8696a0] truncate">
+                                      Click to start chatting
+                                  </p>
+                              </div>
+                          </div>
+                      );
+                  })
+              )}
+          </div>
+      </div>
+  );
+}
+export default Sidebar
