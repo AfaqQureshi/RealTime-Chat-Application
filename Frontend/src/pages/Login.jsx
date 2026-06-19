@@ -3,43 +3,90 @@ import { useDispatch } from "react-redux";
 import { setcredentials} from "../features/auth/authSlice.js";
 import { Link, useNavigate } from "react-router-dom";
 import { BsWhatsapp } from "react-icons/bs";
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { auth } from "../config/firebase.js";
+import { FcGoogle } from "react-icons/fc";
 
 function Login(){
     const navigate=useNavigate();
     const dispatch = useDispatch();
     const [loading,setloading]=useState(false)
     const [formdata,setformdata]=useState({
-       
         email:"",
         password:""
     })
-   async  function loginres(){
-         try {
-            setloading(true)
-            const res=await fetch(`http://localhost:3001/api/auth/login`,{
-                method:"POST",
-                credentials:"include",
-                headers:{
-                    "content-Type":"application/json"
-                },
-                body: JSON.stringify(formdata)
-            })
-            if(res.ok){
-                setloading(false)
-                const data=await res.json()
-            console.log(data)
-            dispatch(setcredentials(data.payload));
-            navigate('/')
+  async function loginres() {
+  try {
+    setloading(true);
+    const userCredential = await signInWithEmailAndPassword(
+      auth,
+      formdata.email,
+      formdata.password
+    );
 
-  console.log("Redux Updated");
-            }
-        } catch (error) {
-            console.log(error)
-        }
-        finally{
-            setloading(false)
-        }
+    const firebaseToken = await userCredential.user.getIdToken();
+
+    const res = await fetch(
+      "http://localhost:3001/api/auth/firebase",
+      {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          Authorization: `Bearer ${firebaseToken}`,
+        },
+      }
+    );
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.message);
     }
+
+    dispatch(setcredentials(data.payload));
+
+    navigate("/");
+  } catch (error) {
+    console.error(error);
+    alert(error.message);
+  } finally {
+    setloading(false);
+  }
+}
+
+  async function handleGoogleSignIn() {
+    try {
+      setloading(true);
+      const provider = new GoogleAuthProvider();
+      const userCredential = await signInWithPopup(auth, provider);
+      const firebaseToken = await userCredential.user.getIdToken();
+
+      const res = await fetch(
+        "http://localhost:3001/api/auth/firebase",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Authorization: `Bearer ${firebaseToken}`,
+          },
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to log in with Google");
+      }
+
+      dispatch(setcredentials(data.payload));
+      navigate("/");
+    } catch (error) {
+      console.error(error);
+      alert(error.message);
+    } finally {
+      setloading(false);
+    }
+  }
    
     function handlechange(e){
         setformdata({...formdata,[e.target.name]:e.target.value})
@@ -59,49 +106,20 @@ function Login(){
                     <p className="text-sm text-[#8696a0] mt-1">Sign in to start messaging</p>
                 </div>
                 
-                <form onSubmit={handlesubmit} className="space-y-6">
-                    <div>
-                        <label className="block text-xs font-semibold text-[#8696a0] uppercase tracking-wider mb-2">
-                            Email Address
-                        </label>
-                        <input 
-                            type="email" 
-                            name="email" 
-                            placeholder="Enter your email"
-                            value={formdata.email} 
-                            onChange={handlechange}
-                            required
-                            className="w-full bg-[#2a3942] text-[#e9edef] px-4 py-3 rounded-md border border-transparent focus:border-[#00a884] focus:outline-none focus:ring-1 focus:ring-[#00a884] transition duration-200 placeholder-[#8696a0]"
-                        />
-                    </div>
+               
+
+                <div className="flex flex-col items-center mt-6 space-y-4">
                     
-                    <div>
-                        <label className="block text-xs font-semibold text-[#8696a0] uppercase tracking-wider mb-2">
-                            Password
-                        </label>
-                        <input 
-                            type="password" 
-                            name="password" 
-                            placeholder="Enter your password"
-                            value={formdata.password} 
-                            onChange={handlechange}
-                            required
-                            className="w-full bg-[#2a3942] text-[#e9edef] px-4 py-3 rounded-md border border-transparent focus:border-[#00a884] focus:outline-none focus:ring-1 focus:ring-[#00a884] transition duration-200 placeholder-[#8696a0]"
-                        />
-                    </div>
                     
                     <button 
-                        type="submit"
-                        disabled={loading}
-                        className="w-full bg-[#00a884] hover:bg-[#008f72] text-[#111b21] font-bold py-3 rounded-md shadow-md transition duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#00a884] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                        type="button"
+                        onClick={handleGoogleSignIn}
+                        className="w-full bg-[#2a3942] hover:bg-[#374955] text-[#e9edef] font-semibold py-3 px-4 rounded-md border border-[#8696a0]/20 hover:border-[#8696a0]/40 transition duration-200 flex items-center justify-center space-x-3 cursor-pointer shadow-md"
                     >
-                        {loading ? (
-                            <div className="w-5 h-5 border-2 border-[#111b21] border-t-transparent rounded-full animate-spin"></div>
-                        ) : (
-                            "SUBMIT"
-                        )}
+                        <FcGoogle className="text-2xl" />
+                        <span>Continue with Google</span>
                     </button>
-                </form>
+                </div>
                 
                 <div className="mt-8 text-center text-sm border-t border-[#2a3942] pt-6">
                     <span className="text-[#8696a0]">New to WhatsApp? </span>

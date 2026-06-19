@@ -1,6 +1,7 @@
 import {createSlice} from "@reduxjs/toolkit"
+const storedUser = localStorage.getItem("user");
 const initialState={
-    user:null,
+    user:storedUser?JSON.parse(storedUser):null,
     token:null
 }
 const authSlice=createSlice({
@@ -15,7 +16,7 @@ const authSlice=createSlice({
         profilePic: action.payload.profilePic,
             },
             state.token=action.payload.token
-
+ localStorage.setItem("user", JSON.stringify(state.user));
         },
         logout:(state)=>{
             state.user=null;

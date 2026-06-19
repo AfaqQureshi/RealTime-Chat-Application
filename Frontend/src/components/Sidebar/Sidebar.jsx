@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { BsThreeDotsVertical, BsChatLeftTextFill, BsSearch } from "react-icons/bs";
 import { MdDonutLarge } from "react-icons/md";
-
+import { FcInvite } from "react-icons/fc";
+import React from "react";
+import { Link, useNavigate } from "react-router-dom";
 function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers}){
+    const [model,openmodel]=useState(false)
     const [data,setdata]=useState([])
     const [searchQuery, setSearchQuery] = useState("");
     const currentUser = useSelector((state) => state.auth.user);
@@ -20,7 +23,6 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
         if(res.ok){
             const data = await res.json();
             setdata(data.payload)
-             console.log(data)
         }
     } catch (error) {
         console.log(error);
@@ -50,7 +52,6 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
         );
 
         const data = await res.json();
-        console.log("chatdataAPI", data);
        setchatid(data.chat._id)
       } catch (error) {
         console.log(error);
@@ -60,17 +61,30 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
     createChat();
   }, [selectedUser]);
 
-  const filteredUsers = data?.filter(u => 
+  const filteredUsers = 
+
+    data?.filter(u => 
       u.username?.toLowerCase().includes(searchQuery.toLowerCase())
   ) || [];
+ 
 
   const getAvatar = (userObj) => {
-      return userObj?.profilePic || `https://api.dicebear.com/7.x/initials/svg?seed=${userObj?.username || 'User'}`;
+      if (!userObj?.profilePic) {
+          return `https://api.dicebear.com/7.x/initials/svg?seed=${userObj?.username || 'User'}`;
+      }
+      if (userObj.profilePic.startsWith("http://") || userObj.profilePic.startsWith("https://")) {
+          return userObj.profilePic;
+      }
+      return `http://localhost:3001/${userObj.profilePic}`;
   };
-
+    const navigate = useNavigate();
+  const logouthandler = () => {
+    localStorage.removeItem("user");
+    navigate("/login");
+  };
   return (
       <div className="w-[30%] min-w-[340px] max-w-[420px] h-full bg-[#111b21] border-r border-[#222e35] flex flex-col select-none shrink-0">
-          {/* Sidebar Header */}
+         
           <div className="h-[60px] bg-[#202c33] flex items-center justify-between px-4 py-2 shrink-0">
               <div className="flex items-center space-x-3">
                   <img 
@@ -84,15 +98,48 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
               </div>
               
               <div className="flex items-center space-x-5 text-[#aebac1]">
-                  <button className="hover:text-[#e9edef] transition cursor-pointer" title="Status">
-                      <MdDonutLarge className="text-xl" />
+                  <button  onClick={()=>navigate("/invite")} className="hover:text-[#e9edef] transition cursor-pointer" title="Invites">
+                      <FcInvite  className="text-xl" />
                   </button>
-                  <button className="hover:text-[#e9edef] transition cursor-pointer" title="New Chat">
-                      <BsChatLeftTextFill className="text-lg" />
-                  </button>
-                  <button className="hover:text-[#e9edef] transition cursor-pointer" title="Menu">
-                      <BsThreeDotsVertical className="text-lg" />
-                  </button>
+                 
+                  <div className="relative">
+                      <button 
+                          onClick={() => openmodel(!model)} 
+                          className="hover:text-[#e9edef] transition cursor-pointer p-1.5 rounded-full hover:bg-[#374248]/50 flex items-center justify-center" 
+                          title="Menu"
+                      >
+                          <BsThreeDotsVertical className="text-lg" />
+                      </button>
+                      
+                      {model && (
+                          <>
+                              {/* Backdrop to close menu when clicking outside */}
+                              <div className="fixed inset-0 z-40" onClick={() => openmodel(false)}></div>
+                              
+                              {/* Dropdown Menu */}
+                              <div className="absolute right-0 mt-2 w-48 bg-[#233138] rounded-md shadow-lg py-2 z-50 border border-[#2a3942] animate-fade-in-down">
+                                  <button 
+                                      onClick={() => {
+                                          openmodel(false);
+                                          navigate("/edit");
+                                      }} 
+                                      className="w-full text-left px-6 py-2.5 text-sm text-[#d1d7db] hover:bg-[#182229] transition-colors cursor-pointer"
+                                  >
+                                      Edit Profile
+                                  </button>
+                                  <button 
+                                      onClick={() => {
+                                          openmodel(false);
+                                          logouthandler();
+                                      }} 
+                                      className="w-full text-left px-6 py-2.5 text-sm text-[#d1d7db] hover:bg-[#182229] transition-colors cursor-pointer"
+                                  >
+                                      Logout
+                                  </button>
+                              </div>
+                          </>
+                      )}
+                  </div>
               </div>
           </div>
 
@@ -120,7 +167,7 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
                   filteredUsers.map((val, idx) => {
                       const isSelected = selectedUser?._id === val._id;
                       const isOnline = onlineUsers?.includes(val._id); // Check online status
-                      
+                      if(val._id ==currentUser._id)return <div></div>
                       return (
                           <div 
                               key={idx}
@@ -162,4 +209,4 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
       </div>
   );
 }
-export default Sidebar
+export default React.memo(Sidebar)

@@ -9,7 +9,8 @@ import messageroutes from "./src/routes/message.Router.js";
 import userroutes from "./src/routes/user.router.js"
 import { Server } from "socket.io";
 import http from "http";
-import Message from "./src/models/Message.js"; // Import Message model for socket DB updates
+import Message from "./src/models/Message.js";
+import path from "path";
 
 dotenv.config();
 
@@ -19,6 +20,7 @@ app.use(cors({ origin: "http://localhost:5173", credentials: true }));
 app.use(express.json());
 app.use(urlencoded({ extended: true }));
 app.use(cookieParser());
+app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
 app.use((req, res, next) => {
   req.io = io;
@@ -48,7 +50,7 @@ io.on("connection", (socket) => {
 
   socket.on("join", (userId) => {
     console.log("join event received:", userId);
-    socket.join(userId);
+    socket.join(userId);   //creates room with room id userid
     onlineUsers.set(userId, socket.id);
     console.log(`User ${userId} joined with socket ${socket.id}`);
     

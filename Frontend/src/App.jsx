@@ -9,6 +9,10 @@ import Register from './pages/Register'
 import Home from './pages/Home'
 import { socket } from './services/socket'
 import { useSelector } from 'react-redux'
+import ProtectedRoute from './utils/ProtectedRoutes'
+import PublicRoutes from './utils/PublicRoutes'
+import EditProfile from './components/EditProfile'
+import Invite from './components/Invite'
 function App() {
    const us = useSelector((state) => state.auth);
   const [count, setCount] = useState(0)
@@ -36,9 +40,19 @@ function App() {
   return (
     <>
     <Routes>
-    <Route path="/login" element={<Login/>}/>
+      <Route element={<PublicRoutes/>}> 
+           <Route path="/login" element={<Login/>}/>
     <Route path="/register" element={<Register/>}/>
-     <Route path="/" element={<Home/>}/>
+    </Route>
+
+    <Route element={<ProtectedRoute/>}>
+          <Route path="/" element={<Home/>}/>
+           <Route path="/edit" element={<EditProfile/>}/>
+           <Route path="/invite" element={<Invite/>}/>
+           <Route path="*" element={<Home/>}/>
+          </Route>
+ 
+   
      </Routes>
     </>
   )

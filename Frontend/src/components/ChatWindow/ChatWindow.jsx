@@ -4,11 +4,10 @@ import { BsSearch, BsThreeDotsVertical, BsEmojiSmile, BsCheck2All, BsSendFill, B
 import { ImAttachment } from "react-icons/im";
 import { IoLockClosed } from "react-icons/io5";
 import { socket } from "../../services/socket";
-
+import React from "react";
 function ChatWindow({ chatid, selectedUser, onlineUsers }) {
   const [messages, setMessages] = useState([]);
   const [text, settext] = useState("");
-  const [refresh, setrefresh] = useState(false);
   const [isRecipientTyping, setIsRecipientTyping] = useState(false); 
   const currentUser = useSelector((state) => state.auth.user);
   
@@ -43,7 +42,7 @@ function ChatWindow({ chatid, selectedUser, onlineUsers }) {
         senderId: selectedUser._id
       });
     }
-  }, [chatid, refresh, selectedUser]);
+  }, [chatid, selectedUser]);
   useEffect(() => {
     if (!chatid) return;
 
@@ -178,7 +177,13 @@ function ChatWindow({ chatid, selectedUser, onlineUsers }) {
   };
 
   const getAvatar = (userObj) => {
-    return userObj?.profilePic || `https://api.dicebear.com/7.x/initials/svg?seed=${userObj?.username || 'User'}`;
+    if (!userObj?.profilePic) {
+      return `https://api.dicebear.com/7.x/initials/svg?seed=${userObj?.username || 'User'}`;
+    }
+    if (userObj.profilePic.startsWith("http://") || userObj.profilePic.startsWith("https://")) {
+      return userObj.profilePic;
+    }
+    return `http://localhost:3001/${userObj.profilePic}`;
   };
 
   const formatTime = (dateStr) => {
@@ -328,4 +333,4 @@ function ChatWindow({ chatid, selectedUser, onlineUsers }) {
   );
 }
 
-export default ChatWindow;
+export default React.memo(ChatWindow);

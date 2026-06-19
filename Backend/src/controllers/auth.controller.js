@@ -1,6 +1,7 @@
 import User from "../models/User.js";
 import bcrypt from "bcryptjs"
 import generatetoken from "../utils/generatetoken.js";
+import { uploadToCloudinary } from "../utils/cloudinary.js";
 export const register=async (req,res)=>{
     try {
         const {username,email,password}=req.body;
@@ -96,6 +97,75 @@ res.cookie("token", token, {
         username: existingUser.username,
         email: existingUser.email,
         profilePic: existingUser.profilePic,
+        token,
+      },
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal Server Error",
+    });
+  }
+};
+export const firebaseAuth = async (req, res) => {
+  try {
+    const { uid, email, picture, name } = req.firebaseUser;
+    const { username } = req.body || {};
+
+    let profilePic = picture || "";
+    if (req.file) {
+      const cloudinaryUrl = await uploadToCloudinary(req.file.path);
+      if (cloudinaryUrl) {
+        profilePic = cloudinaryUrl;
+      }
+    }
+
+    let user = await User.findOne({
+      firebaseUid: uid,
+    });
+
+    if (!user) {
+      user = await User.findOne({ email });
+      if (user) {
+        user.firebaseUid = uid;
+        await user.save();
+      }
+    }
+    if (!user) {
+      let baseUsername = username || name || email.split("@")[0];
+      let uniqueUsername = baseUsername;
+      let suffix = 1;
+      while (await User.findOne({ username: uniqueUsername })) {
+        uniqueUsername = `${baseUsername}${suffix}`;
+        suffix++;
+      }
+
+      user = await User.create({
+        firebaseUid: uid,
+        email,
+        username: uniqueUsername,
+        profilePic: profilePic,
+      });
+    }
+
+    const token = generatetoken(user._id);
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return res.status(200).json({
+      success: true,
+      payload: {
+        _id: user._id,
+        username: user.username,
+        email: user.email,
+        profilePic: user.profilePic,
         token,
       },
     });
