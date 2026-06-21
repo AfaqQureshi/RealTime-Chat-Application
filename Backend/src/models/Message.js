@@ -19,6 +19,22 @@ const messageSchema = new mongoose.Schema(
       default: "",
     },
 
+    messageType: {
+      type: String,
+      enum: ["text", "image", "audio"],
+      default: "text",
+    },
+
+    fileUrl: {
+      type: String,
+      default: "",
+    },
+
+    deleted: {
+      type: Boolean,
+      default: false,
+    },
+
     status: {
       type: String,
       enum: ["Sent", "Delivered", "Read"],

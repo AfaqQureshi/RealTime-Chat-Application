@@ -26,18 +26,23 @@ function Home(){
     }, []); 
     return (
         <div className="flex h-screen w-screen overflow-hidden bg-[#0b141a] text-[#e9edef] font-sans antialiased">
-            <Sidebar 
-                chatid={chatid} 
-                setchatid={setchatid} 
-                selectedUser={selectedUser} 
-                setSelectedUser={setSelectedUser}
-                onlineUsers={onlineUsers} 
-            />
-            <ChatWindow 
-                chatid={chatid} 
-                selectedUser={selectedUser}
-                onlineUsers={onlineUsers}
-            />
+            <div className={`${selectedUser ? "hidden md:block" : "block"} w-full md:w-[30%] md:min-w-[340px] md:max-w-[420px] h-full shrink-0`}>
+                <Sidebar 
+                    chatid={chatid} 
+                    setchatid={setchatid} 
+                    selectedUser={selectedUser} 
+                    setSelectedUser={setSelectedUser}
+                    onlineUsers={onlineUsers} 
+                />
+            </div>
+            <div className={`${selectedUser ? "block" : "hidden md:block"} flex-grow h-full min-w-0`}>
+                <ChatWindow 
+                    chatid={chatid} 
+                    selectedUser={selectedUser}
+                    setSelectedUser={setSelectedUser}
+                    onlineUsers={onlineUsers}
+                />
+            </div>
         </div>
     );
 }

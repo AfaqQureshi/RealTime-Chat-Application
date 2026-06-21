@@ -11,73 +11,118 @@ import { socket } from "../../services/socket.js";
 function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers}){
     const [model,openmodel]=useState(false)
     const [data,setdata]=useState([])
+    const [chats, setChats] = useState([]);
     const [searchQuery, setSearchQuery] = useState("");
     const [showInviteDrawer, setShowInviteDrawer] = useState(false);
     const currentUser = useSelector((state) => state.auth.user);
 
     async function fetchusers() {
-    try {
-        const res=await fetch(`http://localhost:3001/api/all/users`,{
-            method:"GET",
-            credentials:"include",
-            headers:{
-                "content-Type":"application/json"
+        try {
+            const res = await fetch(`http://localhost:3001/api/all/users`, {
+                method: "GET",
+                credentials: "include",
+                headers: {
+                    "content-Type": "application/json"
+                }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setdata(data.payload);
             }
-        })
-        if(res.ok){
-            const data = await res.json();
-            setdata(data.payload)
+        } catch (error) {
+            console.log(error);
         }
-    } catch (error) {
-        console.log(error);
-        
     }
-}
-    useEffect(()=>{
+
+    async function fetchChats() {
+        try {
+            const res = await fetch("http://localhost:3001/chat/get/chats", {
+                method: "GET",
+                credentials: "include"
+            });
+            if (res.ok) {
+                const chatData = await res.json();
+                setChats(chatData.chats || []);
+            }
+        } catch (error) {
+            console.log(error);
+        }
+    }
+
+    useEffect(() => {
         fetchusers();
+        fetchChats();
 
         socket.on("invite_accepted", () => {
             fetchusers();
         });
 
+        const handleNewMessage = () => {
+            fetchChats();
+        };
+
+        const handleMessageDeleted = () => {
+            fetchChats();
+        };
+
+        socket.on("receive_message", handleNewMessage);
+        socket.on("message_deleted", handleMessageDeleted);
+
         return () => {
             socket.off("invite_accepted");
+            socket.off("receive_message", handleNewMessage);
+            socket.off("message_deleted", handleMessageDeleted);
         };
-    },[])
-     useEffect(() => {
-    if (!selectedUser) return;
+    }, []);
 
-    const createChat = async () => {
-      try {
-        const res = await fetch(
-          "http://localhost:3001/chat/create/chat",
-          {
-            method: "POST",
-            credentials: "include",
-            headers: {
-              "Content-Type": "application/json",
-            },
-           body: JSON.stringify({
-  receiverid: selectedUser._id,
-})
-          }
-        );
+    useEffect(() => {
+        if (!selectedUser) return;
 
-        const data = await res.json();
-       setchatid(data.chat._id)
-      } catch (error) {
-        console.log(error);
-      }
+        const createChat = async () => {
+            try {
+                const res = await fetch(
+                    "http://localhost:3001/chat/create/chat",
+                    {
+                        method: "POST",
+                        credentials: "include",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            receiverid: selectedUser._id,
+                        })
+                    }
+                );
+
+                const data = await res.json();
+                setchatid(data.chat._id);
+                fetchChats();
+            } catch (error) {
+                console.log(error);
+            }
+        };
+
+        createChat();
+    }, [selectedUser]);
+
+    const filteredUsers = data?.filter(u => 
+        u.username?.toLowerCase().includes(searchQuery.toLowerCase())
+    ) || [];
+
+    const sortedFriends = useMemo(() => {
+        return [...filteredUsers].sort((a, b) => {
+            const chatA = chats.find(c => c.participants.some(p => p._id === a._id));
+            const chatB = chats.find(c => c.participants.some(p => p._id === b._id));
+            const timeA = chatA ? new Date(chatA.updatedAt).getTime() : 0;
+            const timeB = chatB ? new Date(chatB.updatedAt).getTime() : 0;
+            return timeB - timeA;
+        });
+    }, [filteredUsers, chats]);
+
+    const getFriendLastMessage = (friendId) => {
+        const chat = chats.find(c => c.participants.some(p => p._id === friendId));
+        return chat ? chat.lastMessage : "Click to start chatting";
     };
-
-    createChat();
-  }, [selectedUser]);
-
-  const filteredUsers = 
-
-    data?.filter(u => 
-      u.username?.toLowerCase().includes(searchQuery.toLowerCase())
-  ) || [];
  
 
   const getAvatar = (userObj) => {
@@ -95,7 +140,7 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
     navigate("/login");
   };
   return (
-      <div className="w-[30%] min-w-[340px] max-w-[420px] h-full bg-[#111b21] border-r border-[#222e35] flex flex-col select-none shrink-0">
+      <div className="w-full h-full bg-[#111b21] border-r border-[#222e35] flex flex-col select-none shrink-0">
          
           <div className="h-[60px] bg-[#202c33] flex items-center justify-between px-4 py-2 shrink-0">
               <div className="flex items-center space-x-3">
@@ -171,14 +216,14 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
 
           {/* Users List */}
           <div className="flex-grow overflow-y-auto divide-y divide-[#222e35]/10">
-              {filteredUsers.length === 0 ? (
+              {sortedFriends.length === 0 ? (
                   <div className="text-center text-[#8696a0] text-sm py-8 px-4">
                       No users found
                   </div>
               ) : (
-                  filteredUsers.map((val, idx) => {
+                  sortedFriends.map((val, idx) => {
                       const isSelected = selectedUser?._id === val._id;
-                      const isOnline = onlineUsers?.includes(val._id); // Check online status
+                      const isOnline = onlineUsers?.includes(val._id);
                       if(val._id ==currentUser._id)return <div></div>
                       return (
                           <div 
@@ -210,7 +255,7 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
                                       </span>
                                   </div>
                                   <p className="text-sm text-[#8696a0] truncate">
-                                      Click to start chatting
+                                      {getFriendLastMessage(val._id)}
                                   </p>
                               </div>
                           </div>

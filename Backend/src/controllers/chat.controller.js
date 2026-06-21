@@ -35,10 +35,9 @@ export const createchat = async (req, res) => {
 export const getmychats = async (req, res) => {
   try {
     const meri_id = req.user._id.toString();
-    const chats = await Chat.find({ participants: meri_id }).populate(
-      "participants",
-      "username email profilePic"
-    );
+    const chats = await Chat.find({ participants: meri_id })
+      .populate("participants", "username email profilePic about")
+      .sort({ updatedAt: -1 });
 
     return res.status(200).json({ success: true, chats });
   } catch (error) {

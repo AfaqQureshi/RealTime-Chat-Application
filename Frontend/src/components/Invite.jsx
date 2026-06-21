@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BsArrowLeft, BsSearch, BsCheck2, BsPersonAdd } from "react-icons/bs";
 import { socket } from "../services/socket.js";
+import { toast } from "react-toastify";
 
 function Invite() {
   const navigate = useNavigate();
@@ -77,15 +78,20 @@ function Invite() {
         },
         body: JSON.stringify({ receiverid: receiverId }),
       });
+      const data = await res.json();
       if (res.ok) {
         setSearchResults((prev) =>
           prev.map((user) =>
             user._id === receiverId ? { ...user, inviteStatus: "pending_sent" } : user
           )
         );
+        toast.success(data.message || "Invite sent successfully");
+      } else {
+        toast.error(data.message || "Failed to send invite");
       }
     } catch (error) {
       console.error(error);
+      toast.error("Error sending invite");
     }
   };
 
@@ -99,6 +105,7 @@ function Invite() {
         },
         body: JSON.stringify({ inviteId, action }),
       });
+      const data = await res.json();
       if (res.ok) {
         setInvites((prev) => prev.filter((inv) => inv._id !== inviteId));
         setSearchResults((prev) =>
@@ -106,9 +113,13 @@ function Invite() {
             user._id === senderId ? { ...user, inviteStatus: action === "accepted" ? "accepted" : "none" } : user
           )
         );
+        toast.success(data.message || `Invite ${action}`);
+      } else {
+        toast.error(data.message || "Failed to respond to invite");
       }
     } catch (error) {
       console.error(error);
+      toast.error("Error responding to invite");
     }
   };
 

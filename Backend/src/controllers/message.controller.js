@@ -1,43 +1,73 @@
 import Chat from "../models/Chat.js";
 import Message from "../models/Message.js";
+import { uploadToCloudinary } from "../utils/cloudinary.js";
 
 export const sendmessage = async (req, res) => {
   try {
-    const { chatId, text } = req.body;
+    const { chatId, text, messageType } = req.body;
 
-    if (!chatId || !text) {
+    if (!chatId) {
       return res.status(400).json({
         success: false,
-        message: "chatId and text are required",
+        message: "chatId is required",
       });
     }
 
     const senderId = req.user._id;
+    let fileUrl = "";
+    let finalType = messageType || "text";
+
+    if (req.file) {
+      const cloudinaryUrl = await uploadToCloudinary(req.file.path);
+      if (cloudinaryUrl) {
+        fileUrl = cloudinaryUrl;
+        if (!messageType) {
+          if (req.file.mimetype.startsWith("image/")) {
+            finalType = "image";
+          } else if (req.file.mimetype.startsWith("audio/")) {
+            finalType = "audio";
+          }
+        }
+      }
+    }
+
+    if (!text && !fileUrl) {
+      return res.status(400).json({
+        success: false,
+        message: "Message content is required",
+      });
+    }
 
     const message = await Message.create({
       chatId,
       senderId,
-      text,
+      text: text || "",
+      messageType: finalType,
+      fileUrl,
       status: "Sent",
     });
 
-    await Chat.findByIdAndUpdate(chatId, { lastMessage: text });
+    let lastMsgText = text || "";
+    if (finalType === "image") {
+      lastMsgText = "📷 Image";
+    } else if (finalType === "audio") {
+      lastMsgText = "🎵 Voice message";
+    }
+
+    await Chat.findByIdAndUpdate(chatId, { lastMessage: lastMsgText });
 
     const populatedMessage = await Message.findById(message._id).populate("senderId", "username profilePic");
 
     const chat = await Chat.findById(chatId);
     if (chat) {
-      const receiverId = chat.participants.find(
-        (id) => id.toString() !== senderId.toString()
-      );
-      if (receiverId) {
-        req.io.to(receiverId.toString()).emit("receive_message", populatedMessage);
-      }
+      chat.participants.forEach((pId) => {
+        req.io.to(pId.toString()).emit("receive_message", populatedMessage);
+      });
     }
 
     return res.status(201).json({ success: true, message: populatedMessage });
   } catch (error) {
-    console.log(error)
+    console.log(error);
     return res.status(400).json({
       success: false,
       message: "Invalid request",
@@ -58,6 +88,58 @@ export const getMessages = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: error.message,
+    });
+  }
+};
+
+export const deleteMessageForEveryone = async (req, res) => {
+  try {
+    const { messageId } = req.params;
+    const userId = req.user._id;
+
+    const message = await Message.findById(messageId);
+    if (!message) {
+      return res.status(404).json({
+        success: false,
+        message: "Message not found",
+      });
+    }
+
+    if (message.senderId.toString() !== userId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
+    message.deleted = true;
+    message.text = "This message was deleted";
+    message.fileUrl = "";
+    await message.save();
+
+    const chat = await Chat.findById(message.chatId);
+    if (chat) {
+      const lastMsg = await Message.findOne({ chatId: message.chatId }).sort({ createdAt: -1 });
+      if (lastMsg && lastMsg._id.toString() === message._id.toString()) {
+        chat.lastMessage = "🚫 This message was deleted";
+        await chat.save();
+      }
+
+      chat.participants.forEach((pId) => {
+        req.io.to(pId.toString()).emit("message_deleted", {
+          messageId: message._id,
+          chatId: message.chatId,
+          lastMessage: chat.lastMessage,
+        });
+      });
+    }
+
+    return res.status(200).json({ success: true, message });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
     });
   }
 };

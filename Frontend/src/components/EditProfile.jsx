@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BsArrowLeft, BsCameraFill, BsPencil, BsCheck2 } from "react-icons/bs";
+import { toast } from "react-toastify";
 
 function EditProfile() {
   const navigate = useNavigate();
@@ -17,7 +18,6 @@ function EditProfile() {
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // States to toggle inline edit modes (like WhatsApp)
   const [editName, setEditName] = useState(false);
   const [editAbout, setEditAbout] = useState(false);
 
@@ -83,13 +83,13 @@ function EditProfile() {
         setPreview(null);
         setEditName(false);
         setEditAbout(false);
-        alert("Profile updated successfully!");
+        toast.success(result.message || "Profile updated successfully!");
       } else {
-        alert(result.message || "Failed to update profile");
+        toast.error(result.message || "Failed to update profile");
       }
     } catch (error) {
       console.error(error);
-      alert("An error occurred while saving changes.");
+      toast.error("An error occurred while saving changes.");
     } finally {
       setLoading(false);
     }

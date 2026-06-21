@@ -13,6 +13,9 @@ import ProtectedRoute from './utils/ProtectedRoutes'
 import PublicRoutes from './utils/PublicRoutes'
 import EditProfile from './components/EditProfile'
 import Invite from './components/Invite'
+import { ToastContainer } from 'react-toastify'
+import 'react-toastify/dist/ReactToastify.css'
+
 function App() {
    const us = useSelector((state) => state.auth);
   const [count, setCount] = useState(0)
@@ -54,6 +57,7 @@ function App() {
  
    
      </Routes>
+     <ToastContainer theme="dark" position="bottom-right" />
     </>
   )
 }
