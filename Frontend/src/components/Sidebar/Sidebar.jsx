@@ -5,10 +5,14 @@ import { MdDonutLarge } from "react-icons/md";
 import { FcInvite } from "react-icons/fc";
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Invite from "../Invite.jsx";
+import { socket } from "../../services/socket.js";
+
 function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers}){
     const [model,openmodel]=useState(false)
     const [data,setdata]=useState([])
     const [searchQuery, setSearchQuery] = useState("");
+    const [showInviteDrawer, setShowInviteDrawer] = useState(false);
     const currentUser = useSelector((state) => state.auth.user);
 
     async function fetchusers() {
@@ -30,7 +34,15 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
     }
 }
     useEffect(()=>{
-        fetchusers()
+        fetchusers();
+
+        socket.on("invite_accepted", () => {
+            fetchusers();
+        });
+
+        return () => {
+            socket.off("invite_accepted");
+        };
     },[])
      useEffect(() => {
     if (!selectedUser) return;
