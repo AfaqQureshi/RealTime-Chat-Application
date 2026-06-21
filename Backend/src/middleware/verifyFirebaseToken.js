@@ -9,13 +9,9 @@ const verifyFirebaseToken = async (req, res, next) => {
         message: "Unauthorized",
       });
     }
-
     const token = header.split(" ")[1];
-
     const decoded = await firebaseAuth.verifyIdToken(token);
-
     req.firebaseUser = decoded;
-
     next();
   } catch (error) {
     console.error("Firebase token verification error:", error);

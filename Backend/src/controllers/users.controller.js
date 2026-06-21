@@ -1,17 +1,36 @@
-import User from "../models/User.js"
+import User from "../models/User.js";
+import Invite from "../models/Invite.js";
 import { uploadToCloudinary } from "../utils/cloudinary.js";
 
-export const getallusers=async (req,res)=>{
+export const getallusers = async (req, res) => {
     try {
-        const user=await User.find({})
+        const userId = req.user._id;
+
+        const invites = await Invite.find({
+            $or: [
+                { sender: userId, status: "accepted" },
+                { receiver: userId, status: "accepted" }
+            ]
+        });
+
+        const friendIds = invites.map(invite => 
+            invite.sender.toString() === userId.toString() ? invite.receiver : invite.sender
+        );
+
+        const friends = await User.find({ _id: { $in: friendIds } }).select("-password");
+
         return res.status(200).json({
-            message:"all user fetched",
-            payload:user
-        })
+            message: "Friends fetched successfully",
+            payload: friends
+        });
     } catch (error) {
-        console.log(error)
+        console.log(error);
+        return res.status(500).json({
+            message: "Server error"
+        });
     }
-}
+};
+
 export const editProfile = async (req, res) => {
     try {
         const { email, username, about } = req.body;
@@ -47,9 +66,68 @@ export const editProfile = async (req, res) => {
 
     } catch (err) {
         console.error(err);
-
         return res.status(500).json({
             message: "Internal server error"
+        });
+    }
+};
+
+export const searchuser = async (req, res) => {
+    try {
+        const { query } = req.query;
+        const currentUserId = req.user._id;
+
+        if (!query) {
+            return res.status(400).json({
+                success: false,
+                message: "Query is required"
+            });
+        }
+
+        const users = await User.find({
+            $or: [
+                { username: { $regex: query, $options: "i" } },
+                { email: { $regex: query, $options: "i" } }
+            ],
+            _id: { $ne: currentUserId }
+        }).select("-password");
+
+        const usersWithStatus = await Promise.all(
+            users.map(async (u) => {
+                const invite = await Invite.findOne({
+                    $or: [
+                        { sender: currentUserId, receiver: u._id },
+                        { sender: u._id, receiver: currentUserId }
+                    ]
+                });
+
+                let status = "none";
+                if (invite) {
+                    if (invite.status === "accepted") {
+                        status = "accepted";
+                    } else if (invite.status === "pending") {
+                        status = invite.sender.toString() === currentUserId.toString() ? "pending_sent" : "pending_received";
+                    }
+                }
+
+                return {
+                    ...u.toObject(),
+                    inviteStatus: status,
+                    inviteId: invite ? invite._id : null
+                };
+            })
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Users found",
+            payload: usersWithStatus
+        });
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({
+            success: false,
+            message: "Server error"
         });
     }
 };
