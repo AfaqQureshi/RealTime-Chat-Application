@@ -41,7 +41,7 @@ const userSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
-
+userSchema.index({ username: "text" });
 const User = mongoose.model("User", userSchema);
 
 export default User;

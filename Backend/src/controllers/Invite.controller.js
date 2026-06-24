@@ -1,4 +1,5 @@
 import Invite from "../models/Invite.js";
+import { delCache } from "../config/redis.js";
 
 export const Inviteuser = async (req, res) => {
     try {
@@ -104,10 +105,14 @@ export const respondToInvite = async (req, res) => {
             invite.status = "accepted";
             await invite.save();
 
+            const senderId = invite.sender.toString();
+            const receiverId = invite.receiver.toString();
+            await delCache(`friends:${senderId}`, `friends:${receiverId}`);
+
             const onlineUsers = req.onlineUsers;
             const io = req.io;
             if (onlineUsers && io) {
-                const senderSocketId = onlineUsers.get(invite.sender.toString());
+                const senderSocketId = onlineUsers.get(senderId);
                 if (senderSocketId) {
                     io.to(senderSocketId).emit("invite_accepted", {
                         _id: req.user._id,

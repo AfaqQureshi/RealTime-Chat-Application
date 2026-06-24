@@ -1,4 +1,5 @@
 import Chat from "../models/Chat.js";
+import { getCache, setCache, delCachePattern } from "../config/redis.js";
 
 export const createchat = async (req, res) => {
   try {
@@ -22,9 +23,12 @@ export const createchat = async (req, res) => {
 
     const chat = await Chat.create({ participants: [meri_id, receiverid] });
 
+    await delCachePattern(`chats:${meri_id}`);
+    await delCachePattern(`chats:${receiverid}`);
+
     return res.status(201).json({ success: true, chat });
   } catch (error) {
-    console.log(error)
+    console.log(error);
     return res.status(400).json({
       success: false,
       message: "Invalid request",
@@ -35,9 +39,19 @@ export const createchat = async (req, res) => {
 export const getmychats = async (req, res) => {
   try {
     const meri_id = req.user._id.toString();
+    const cacheKey = `chats:${meri_id}`;
+
+    const cached = await getCache(cacheKey);
+    if (cached) {
+      return res.status(200).json({ success: true, chats: cached });
+    }
+
     const chats = await Chat.find({ participants: meri_id })
       .populate("participants", "username email profilePic about")
-      .sort({ updatedAt: -1 });
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    await setCache(cacheKey, chats, 120);
 
     return res.status(200).json({ success: true, chats });
   } catch (error) {

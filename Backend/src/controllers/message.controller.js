@@ -1,6 +1,7 @@
 import Chat from "../models/Chat.js";
 import Message from "../models/Message.js";
 import { uploadToCloudinary } from "../utils/cloudinary.js";
+import { getCache, setCache, delCache } from "../config/redis.js";
 
 export const sendmessage = async (req, res) => {
   try {
@@ -61,7 +62,9 @@ export const sendmessage = async (req, res) => {
     const chat = await Chat.findById(chatId);
     if (chat) {
       chat.participants.forEach((pId) => {
-        req.io.to(pId.toString()).emit("receive_message", populatedMessage);
+        const pid = pId.toString();
+        delCache(`messages:${chatId}`, `chats:${pid}`);
+        req.io.to(pid).emit("receive_message", populatedMessage);
       });
     }
 
@@ -78,10 +81,19 @@ export const sendmessage = async (req, res) => {
 export const getMessages = async (req, res) => {
   try {
     const { chatId } = req.params;
+    const cacheKey = `messages:${chatId}`;
+
+    const cached = await getCache(cacheKey);
+    if (cached) {
+      return res.status(200).json({ success: true, messages: cached });
+    }
 
     const messages = await Message.find({ chatId })
       .populate("senderId", "username profilePic")
-      .sort({ createdAt: 1 });
+      .sort({ createdAt: 1 })
+      .lean();
+
+    await setCache(cacheKey, messages, 60);
 
     return res.status(200).json({ success: true, messages });
   } catch (error) {
@@ -126,7 +138,9 @@ export const deleteMessageForEveryone = async (req, res) => {
       }
 
       chat.participants.forEach((pId) => {
-        req.io.to(pId.toString()).emit("message_deleted", {
+        const pid = pId.toString();
+        delCache(`messages:${message.chatId}`, `chats:${pid}`);
+        req.io.to(pid).emit("message_deleted", {
           messageId: message._id,
           chatId: message.chatId,
           lastMessage: chat.lastMessage,

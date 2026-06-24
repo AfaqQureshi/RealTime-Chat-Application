@@ -134,6 +134,9 @@ export const firebaseAuth = async (req, res) => {
       }
     }
     if (!user) {
+// User originally signed up using email/password.
+// Later signs in with Firebase using the same email.
+// Instead of creating a duplicate account, we connect the Firebase UID to the existing user.
       let baseUsername = username || name || email.split("@")[0];
       let uniqueUsername = baseUsername;
       let suffix = 1;

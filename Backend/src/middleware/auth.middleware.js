@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import { getCache, setCache } from "../config/redis.js";
 
 const protectRoute = async (req, res, next) => {
   try {
@@ -24,7 +25,15 @@ const protectRoute = async (req, res, next) => {
       });
     }
 
-    const user = await User.findById(userId).select("-password");
+    const cacheKey = `user:${userId}`;
+    let user = await getCache(cacheKey);
+
+    if (!user) {
+      user = await User.findById(userId).select("-password").lean();
+      if (user) {
+        await setCache(cacheKey, user, 600);
+      }
+    }
 
     if (!user) {
       return res.status(401).json({

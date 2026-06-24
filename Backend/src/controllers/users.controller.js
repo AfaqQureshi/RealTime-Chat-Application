@@ -1,23 +1,35 @@
 import User from "../models/User.js";
 import Invite from "../models/Invite.js";
 import { uploadToCloudinary } from "../utils/cloudinary.js";
+import { getCache, setCache, delCache } from "../config/redis.js";
 
 export const getallusers = async (req, res) => {
     try {
-        const userId = req.user._id;
+        const userId = req.user._id.toString();
+        const cacheKey = `friends:${userId}`;
+
+        const cached = await getCache(cacheKey);
+        if (cached) {
+            return res.status(200).json({
+                message: "Friends fetched successfully",
+                payload: cached
+            });
+        }
 
         const invites = await Invite.find({
             $or: [
                 { sender: userId, status: "accepted" },
                 { receiver: userId, status: "accepted" }
             ]
-        });
+        }).lean();
 
         const friendIds = invites.map(invite => 
-            invite.sender.toString() === userId.toString() ? invite.receiver : invite.sender
+            invite.sender.toString() === userId ? invite.receiver : invite.sender
         );
 
-        const friends = await User.find({ _id: { $in: friendIds } }).select("-password");
+        const friends = await User.find({ _id: { $in: friendIds } }).select("-password").lean();
+
+        await setCache(cacheKey, friends, 300);
 
         return res.status(200).json({
             message: "Friends fetched successfully",
@@ -58,7 +70,10 @@ export const editProfile = async (req, res) => {
             user._id,
             updateData,
             { new: true }
-        );
+        ).lean();
+
+        await delCache(`user:${user._id.toString()}`);
+
         return res.status(200).json({
             message: "User updated successfully",
             payload: updatedUser
@@ -90,7 +105,7 @@ export const searchuser = async (req, res) => {
                 { email: { $regex: query, $options: "i" } }
             ],
             _id: { $ne: currentUserId }
-        }).select("-password");
+        }).select("-password").lean();
 
         const usersWithStatus = await Promise.all(
             users.map(async (u) => {
@@ -99,7 +114,7 @@ export const searchuser = async (req, res) => {
                         { sender: currentUserId, receiver: u._id },
                         { sender: u._id, receiver: currentUserId }
                     ]
-                });
+                }).lean();
 
                 let status = "none";
                 if (invite) {
@@ -111,7 +126,7 @@ export const searchuser = async (req, res) => {
                 }
 
                 return {
-                    ...u.toObject(),
+                    ...u,
                     inviteStatus: status,
                     inviteId: invite ? invite._id : null
                 };
