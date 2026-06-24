@@ -33,20 +33,16 @@ export const Inviteuser = async (req, res) => {
             status: "pending"
         });
 
-        const onlineUsers = req.onlineUsers;
         const io = req.io;
-        if (onlineUsers && io) {
-            const receiverSocketId = onlineUsers.get(receiverid.toString());
-            if (receiverSocketId) {
-                io.to(receiverSocketId).emit("receive_invite", {
-                    inviteId: invite._id,
-                    sender: {
-                        _id: req.user._id,
-                        username: req.user.username,
-                        profilePic: req.user.profilePic
-                    }
-                });
-            }
+        if (io) {
+            io.to(receiverid.toString()).emit("receive_invite", {
+                inviteId: invite._id,
+                sender: {
+                    _id: req.user._id,
+                    username: req.user.username,
+                    profilePic: req.user.profilePic
+                }
+            });
         }
 
         return res.status(201).json({
@@ -109,17 +105,13 @@ export const respondToInvite = async (req, res) => {
             const receiverId = invite.receiver.toString();
             await delCache(`friends:${senderId}`, `friends:${receiverId}`);
 
-            const onlineUsers = req.onlineUsers;
             const io = req.io;
-            if (onlineUsers && io) {
-                const senderSocketId = onlineUsers.get(senderId);
-                if (senderSocketId) {
-                    io.to(senderSocketId).emit("invite_accepted", {
-                        _id: req.user._id,
-                        username: req.user.username,
-                        profilePic: req.user.profilePic
-                    });
-                }
+            if (io) {
+                io.to(senderId).emit("invite_accepted", {
+                    _id: req.user._id,
+                    username: req.user.username,
+                    profilePic: req.user.profilePic
+                });
             }
 
             return res.status(200).json({
