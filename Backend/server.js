@@ -15,6 +15,8 @@ import path from "path";
 import redis from "./src/config/redis.js";
 import { createAdapter } from "@socket.io/redis-adapter";
 import Redis from "ioredis";
+import { connectProducer } from "./src/config/kafka.js";
+import { startMessageConsumer } from "./src/workers/messageConsumer.js";
 
 dotenv.config();
 
@@ -112,7 +114,10 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(3001, () => {
+server.listen(3001, async () => {
   conndb();
   console.log("listen on port 3001");
+
+  await connectProducer();
+  await startMessageConsumer();
 });

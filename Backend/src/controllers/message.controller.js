@@ -2,6 +2,8 @@ import Chat from "../models/Chat.js";
 import Message from "../models/Message.js";
 import { uploadToCloudinary } from "../utils/cloudinary.js";
 import { getCache, setCache, delCache } from "../config/redis.js";
+import { produceMessage, isKafkaReady } from "../config/kafka.js";
+import mongoose from "mongoose";
 
 export const sendmessage = async (req, res) => {
   try {
@@ -14,7 +16,7 @@ export const sendmessage = async (req, res) => {
       });
     }
 
-    const senderId = req.user._id;
+    const senderId = req.user._id.toString();
     let fileUrl = "";
     let finalType = messageType || "text";
 
@@ -39,15 +41,6 @@ export const sendmessage = async (req, res) => {
       });
     }
 
-    const message = await Message.create({
-      chatId,
-      senderId,
-      text: text || "",
-      messageType: finalType,
-      fileUrl,
-      status: "Sent",
-    });
-
     let lastMsgText = text || "";
     if (finalType === "image") {
       lastMsgText = "📷 Image";
@@ -55,14 +48,55 @@ export const sendmessage = async (req, res) => {
       lastMsgText = "🎵 Voice message";
     }
 
-    await Chat.findByIdAndUpdate(chatId, { lastMessage: lastMsgText });
+    const messageId = new mongoose.Types.ObjectId();
+    const now = new Date().toISOString();
 
+    const messageData = {
+      _id: messageId,
+      chatId,
+      senderId,
+      text: text || "",
+      messageType: finalType,
+      fileUrl,
+      status: "Sent",
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const chat = await Chat.findById(chatId).lean();
+    const participantIds = chat ? chat.participants.map((p) => p.toString()) : [];
+
+    const socketPayload = {
+      ...messageData,
+      senderId: {
+        _id: senderId,
+        username: req.user.username,
+        profilePic: req.user.profilePic,
+      },
+    };
+
+    if (isKafkaReady()) {
+      await produceMessage("chat_messages", {
+        ...messageData,
+        lastMsgText,
+        participantIds,
+      });
+
+      if (chat) {
+        participantIds.forEach((pid) => {
+          req.io.to(pid).emit("receive_message", socketPayload);
+        });
+      }
+
+      return res.status(201).json({ success: true, message: socketPayload });
+    }
+
+    const message = await Message.create(messageData);
+    await Chat.findByIdAndUpdate(chatId, { lastMessage: lastMsgText });
     const populatedMessage = await Message.findById(message._id).populate("senderId", "username profilePic");
 
-    const chat = await Chat.findById(chatId);
     if (chat) {
-      chat.participants.forEach((pId) => {
-        const pid = pId.toString();
+      participantIds.forEach((pid) => {
         delCache(`messages:${chatId}`, `chats:${pid}`);
         req.io.to(pid).emit("receive_message", populatedMessage);
       });
