@@ -170,10 +170,7 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
                       
                       {model && (
                           <>
-                              {/* Backdrop to close menu when clicking outside */}
                               <div className="fixed inset-0 z-40" onClick={() => openmodel(false)}></div>
-                              
-                              {/* Dropdown Menu */}
                               <div className="absolute right-0 mt-2 w-48 bg-[#233138] rounded-md shadow-lg py-2 z-50 border border-[#2a3942] animate-fade-in-down">
                                   <button 
                                       onClick={() => {
@@ -199,8 +196,6 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
                   </div>
               </div>
           </div>
-
-          {/* Search Bar Container */}
           <div className="bg-[#111b21] p-2 border-b border-[#222e35]/50 shrink-0">
               <div className="bg-[#202c33] flex items-center px-3 py-1.5 rounded-lg space-x-3">
                   <BsSearch className="text-[#8696a0] text-sm shrink-0" />
@@ -213,8 +208,6 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
                   />
               </div>
           </div>
-
-          {/* Users List */}
           <div className="flex-grow overflow-y-auto divide-y divide-[#222e35]/10">
               {sortedFriends.length === 0 ? (
                   <div className="text-center text-[#8696a0] text-sm py-8 px-4">
@@ -233,7 +226,6 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
                                   isSelected ? "bg-[#2a3942]" : "hover:bg-[#202c33]"
                               }`}
                           >
-                              {/* Avatar with Online indicator dot */}
                               <div className="relative mr-4 shrink-0">
                                   <img 
                                       src={getAvatar(val)} 

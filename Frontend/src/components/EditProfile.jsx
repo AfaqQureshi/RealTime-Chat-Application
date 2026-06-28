@@ -99,7 +99,6 @@ function EditProfile() {
     <div className="min-h-screen bg-[#111b21] text-[#e9edef] flex items-center justify-center p-0 sm:p-4 font-sans">
       <div className="w-full max-w-md h-screen sm:h-auto sm:max-h-[90vh] bg-[#222e35] sm:rounded-lg shadow-2xl border border-[#2a3942]/50 flex flex-col overflow-hidden">
         
-        {/* WhatsApp-Style Header */}
         <div className="bg-[#202c33] h-[100px] flex items-end p-5 shrink-0 border-b border-[#2a3942]/40">
           <div className="flex items-center space-x-6 w-full">
             <button 
@@ -111,11 +110,7 @@ function EditProfile() {
             <h1 className="text-xl font-medium text-[#e9edef]">Profile</h1>
           </div>
         </div>
-
-        {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-8">
-          
-          {/* Circular Profile Picture with Upload Overlay */}
           <div className="flex flex-col items-center">
             <div className="relative group w-36 h-36 rounded-full overflow-hidden border-2 border-[#202c33] shadow-md cursor-pointer">
               <img
@@ -141,7 +136,6 @@ function EditProfile() {
             )}
           </div>
 
-          {/* Name Section */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-[#00a884] uppercase tracking-wider">
               Your Name
@@ -171,8 +165,6 @@ function EditProfile() {
               This is not your username or pin. This name will be visible to your WhatsApp contacts.
             </p>
           </div>
-
-          {/* About Section */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-[#00a884] uppercase tracking-wider">
               About
@@ -198,8 +190,6 @@ function EditProfile() {
               </button>
             </div>
           </div>
-
-          {/* Read-Only Email Section */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-[#00a884] uppercase tracking-wider">
               Email
@@ -210,15 +200,12 @@ function EditProfile() {
           </div>
 
         </div>
-
-        {/* Action Button Container */}
         <div className="p-5 bg-[#1f2c34] shrink-0 flex items-center justify-center space-x-3 border-t border-[#2a3942]/30">
           {isModified ? (
             <>
               <button
                 type="button"
                 onClick={() => {
-                  // Revert changes
                   setEdit({
                     username: user?.username || "",
                     email: user?.email || "",

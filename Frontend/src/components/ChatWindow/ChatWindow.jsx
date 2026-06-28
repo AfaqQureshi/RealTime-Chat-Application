@@ -19,6 +19,7 @@ import { IoLockClosed } from "react-icons/io5";
 import { socket } from "../../services/socket";
 import React from "react";
 import { toast } from "react-toastify";
+import { Virtuoso } from "react-virtuoso";
 
 function ChatWindow({ chatid, selectedUser, setSelectedUser, onlineUsers }) {
   const [messages, setMessages] = useState([]);
@@ -33,7 +34,8 @@ function ChatWindow({ chatid, selectedUser, setSelectedUser, onlineUsers }) {
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   
-  const messagesEndRef = useRef(null);
+  const virtuosoRef = useRef(null);
+  const [prevChatId, setPrevChatId] = useState(chatid);
   const typingTimeoutRef = useRef(null); 
   const imageInputRef = useRef(null);
   const mediaRecorderRef = useRef(null);
@@ -147,7 +149,29 @@ function ChatWindow({ chatid, selectedUser, setSelectedUser, onlineUsers }) {
   }, [chatid, selectedUser, currentUser]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (chatid !== prevChatId) {
+      setPrevChatId(chatid);
+    }
+  }, [chatid]);
+
+  useEffect(() => {
+    if (messages.length > 0) {
+      const isNewChat = prevChatId !== chatid;
+      if (isNewChat) {
+        setPrevChatId(chatid);
+        virtuosoRef.current?.scrollToIndex({
+          index: messages.length - 1,
+          align: "end",
+          behavior: "auto"
+        });
+      } else {
+        virtuosoRef.current?.scrollToIndex({
+          index: messages.length - 1,
+          align: "end",
+          behavior: "smooth"
+        });
+      }
+    }
   }, [messages]);
 
   async function sendmessage() {
@@ -448,81 +472,92 @@ function ChatWindow({ chatid, selectedUser, setSelectedUser, onlineUsers }) {
           </div>
         </div>
 
-        <div className="flex-grow overflow-y-auto p-6 space-y-3 relative bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')] bg-repeat bg-opacity-[0.06] bg-[#0b141a]">
-          {messages.map((msg) => {
+        <Virtuoso
+          ref={virtuosoRef}
+          data={messages}
+          followOutput="smooth"
+          className="flex-grow relative bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')] bg-repeat bg-opacity-[0.06] bg-[#0b141a] custom-scrollbar"
+          style={{ height: "100%", outline: "none" }}
+          components={{
+            Header: () => <div className="h-6" />,
+            Footer: () => (
+              <div className="pb-6 px-6">
+                {isRecipientTyping && (
+                  <div className="flex w-full justify-start animate-fade-in">
+                    <div className="bg-[#202c33] text-[#00a884] font-medium px-3 py-1.5 rounded-lg rounded-tl-none text-sm shadow-md flex items-center space-x-1.5">
+                      <span className="w-1.5 h-1.5 bg-[#00a884] rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                      <span className="w-1.5 h-1.5 bg-[#00a884] rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                      <span className="w-1.5 h-1.5 bg-[#00a884] rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          }}
+          itemContent={(index, msg) => {
             const isOutgoing = (msg.senderId?._id || msg.senderId) === currentUser?._id;
             const isRead = msg.status === "Read";
             
             return (
-              <div 
-                key={msg._id} 
-                className={`flex w-full ${isOutgoing ? "justify-end" : "justify-start"}`}
-              >
+              <div className="pb-3 px-6 w-full flex select-none">
                 <div 
-                  className={`max-w-[65%] px-3 py-1.5 rounded-lg text-sm relative shadow-md flex items-end space-x-2 group ${
-                    isOutgoing 
-                      ? "bg-[#005c4b] text-[#e9edef] rounded-tr-none" 
-                      : "bg-[#202c33] text-[#e9edef] rounded-tl-none"
-                  }`}
+                  className={`flex w-full ${isOutgoing ? "justify-end" : "justify-start"}`}
                 >
-                  {msg.deleted ? (
-                    <span className="italic text-[#8696a0] flex items-center space-x-1.5 select-none">
-                      <span>🚫 This message was deleted</span>
+                  <div 
+                    className={`max-w-[65%] px-3 py-1.5 rounded-lg text-sm relative shadow-md flex items-end space-x-2 group ${
+                      isOutgoing 
+                        ? "bg-[#005c4b] text-[#e9edef] rounded-tr-none" 
+                        : "bg-[#202c33] text-[#e9edef] rounded-tl-none"
+                    }`}
+                  >
+                    {msg.deleted ? (
+                      <span className="italic text-[#8696a0] flex items-center space-x-1.5 select-none">
+                        <span>🚫 This message was deleted</span>
+                      </span>
+                    ) : (
+                      <div className="flex flex-col space-y-1.5 w-full">
+                        {msg.messageType === "image" && (
+                          <div className="flex flex-col space-y-1">
+                            <img 
+                              src={msg.fileUrl} 
+                              alt="Attachment" 
+                              className="max-w-xs max-h-60 rounded object-cover cursor-pointer hover:opacity-90 transition"
+                              onClick={() => window.open(msg.fileUrl, '_blank')}
+                            />
+                            {msg.text && <span className="break-all whitespace-pre-wrap">{msg.text}</span>}
+                          </div>
+                        )}
+                        {msg.messageType === "audio" && (
+                          <VoiceMessagePlayer fileUrl={msg.fileUrl} />
+                        )}
+                        {(!msg.messageType || msg.messageType === "text") && (
+                          <span className="break-all whitespace-pre-wrap">{msg.text}</span>
+                        )}
+                      </div>
+                    )}
+                    
+                    <span className="text-[10px] text-[#8696a0] shrink-0 self-end select-none flex items-center space-x-1">
+                      <span>{formatTime(msg.createdAt || new Date())}</span>
+                      {isOutgoing && !msg.deleted && (
+                        <BsCheck2All className={`text-xs ml-0.5 ${isRead ? "text-[#53bdeb]" : "text-[#8696a0]"}`} />
+                      )}
+                      {isOutgoing && !msg.deleted && (
+                        <button 
+                          type="button" 
+                          onClick={() => deleteMessage(msg._id)} 
+                          className="text-xs text-[#8696a0] hover:text-[#f15c6d] transition ml-1.5 opacity-0 group-hover:opacity-100 cursor-pointer"
+                          title="Delete for everyone"
+                        >
+                          <BsTrash />
+                        </button>
+                      )}
                     </span>
-                  ) : (
-                    <div className="flex flex-col space-y-1.5 w-full">
-                      {msg.messageType === "image" && (
-                        <div className="flex flex-col space-y-1">
-                          <img 
-                            src={msg.fileUrl} 
-                            alt="Attachment" 
-                            className="max-w-xs max-h-60 rounded object-cover cursor-pointer hover:opacity-90 transition"
-                            onClick={() => window.open(msg.fileUrl, '_blank')}
-                          />
-                          {msg.text && <span className="break-all whitespace-pre-wrap">{msg.text}</span>}
-                        </div>
-                      )}
-                      {msg.messageType === "audio" && (
-                        <VoiceMessagePlayer fileUrl={msg.fileUrl} />
-                      )}
-                      {(!msg.messageType || msg.messageType === "text") && (
-                        <span className="break-all whitespace-pre-wrap">{msg.text}</span>
-                      )}
-                    </div>
-                  )}
-                  
-                  <span className="text-[10px] text-[#8696a0] shrink-0 self-end select-none flex items-center space-x-1">
-                    <span>{formatTime(msg.createdAt || new Date())}</span>
-                    {isOutgoing && !msg.deleted && (
-                      <BsCheck2All className={`text-xs ml-0.5 ${isRead ? "text-[#53bdeb]" : "text-[#8696a0]"}`} />
-                    )}
-                    {isOutgoing && !msg.deleted && (
-                      <button 
-                        type="button" 
-                        onClick={() => deleteMessage(msg._id)} 
-                        className="text-xs text-[#8696a0] hover:text-[#f15c6d] transition ml-1.5 opacity-0 group-hover:opacity-100 cursor-pointer"
-                        title="Delete for everyone"
-                      >
-                        <BsTrash />
-                      </button>
-                    )}
-                  </span>
+                  </div>
                 </div>
               </div>
             );
-          })}
-          
-          {isRecipientTyping && (
-            <div className="flex w-full justify-start animate-fade-in">
-              <div className="bg-[#202c33] text-[#00a884] font-medium px-3 py-1.5 rounded-lg rounded-tl-none text-sm shadow-md flex items-center space-x-1.5">
-                <span className="w-1.5 h-1.5 bg-[#00a884] rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
-                <span className="w-1.5 h-1.5 bg-[#00a884] rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
-                <span className="w-1.5 h-1.5 bg-[#00a884] rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
-              </div>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
+          }}
+        />
 
         {selectedImage && (
           <div className="bg-[#222e35] p-3 border-t border-[#222e35] flex items-center space-x-3 shrink-0 justify-between">

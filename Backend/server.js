@@ -29,8 +29,6 @@ const io = new Server(server, {
     credentials: true
   }
 });
-
-// Setup Redis Adapter for Distributed Socket.IO
 const pubClient = new Redis(process.env.REDIS_URL || "redis://localhost:6379");
 const subClient = pubClient.duplicate();
 io.adapter(createAdapter(pubClient, subClient));
@@ -43,8 +41,6 @@ app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
 app.use((req, res, next) => {
   req.io = io;
-  // req.onlineUsers map is deprecated for distributed setup, 
-  // relying on io.to(userId) for routing instead.
   next();
 });
 
@@ -67,12 +63,8 @@ io.on("connection", (socket) => {
     console.log("join event received:", userId);
     socket.join(userId);
     socket.userId = userId;
-    
-    // Add to Redis global online users set
     await redis.sadd("online_users", userId);
     console.log(`User ${userId} joined room ${userId}`);
-    
-    // Fetch all online users and broadcast
     const onlineUsers = await redis.smembers("online_users");
     io.emit("get_online_users", onlineUsers);
   });
@@ -102,10 +94,8 @@ io.on("connection", (socket) => {
     
     const userId = socket.userId;
     if (userId) {
-      // Check if user has other active sockets (tabs/devices) across the cluster
       const sockets = await io.in(userId).fetchSockets();
       if (sockets.length === 0) {
-        // Completely disconnected across all servers
         await redis.srem("online_users", userId);
         const onlineUsers = await redis.smembers("online_users");
         io.emit("get_online_users", onlineUsers);
