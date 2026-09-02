@@ -2,6 +2,9 @@
 
 A production-grade chat application built with the MERN stack, featuring Firebase/JWT authentication, invite-based contacts, real-time messaging via distributed Socket.IO, media sharing (images & voice notes) via Cloudinary, Redis caching, Kafka message queue for high-throughput ingestion, React Virtuoso for DOM virtualization, and a fully mobile-responsive UI.
 
+# Preview
+https://drive.google.com/file/d/15ZUT42StHXOY3WF1BUHO4nlwuoukDAPl/view?usp=sharing
+
 ---
 
 ## Tech Stack
