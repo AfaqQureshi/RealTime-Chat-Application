@@ -19,3 +19,6 @@ Frontend/dist/
 # Operating system
 .DS_Store
 Backend/serviceAccountKey.json
+
+# Firebase service account credentials
+**/serviceAccountKey.json
