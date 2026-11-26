@@ -1,3 +1,4 @@
+import { API_URL } from "../config/api.js";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BsWhatsapp } from "react-icons/bs";
@@ -33,7 +34,7 @@ function Register(){
     }
 
     const res = await fetch(
-      "http://localhost:3001/api/auth/firebase",
+      `${API_URL}/api/auth/firebase`,
       {
         method: "POST",
         credentials: "include",
@@ -67,7 +68,7 @@ function Register(){
       const firebaseToken = await userCredential.user.getIdToken();
 
       const res = await fetch(
-        "http://localhost:3001/api/auth/firebase",
+        `${API_URL}/api/auth/firebase`,
         {
           method: "POST",
           credentials: "include",

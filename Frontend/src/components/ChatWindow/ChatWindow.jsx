@@ -1,3 +1,4 @@
+import { API_URL } from "../../config/api.js";
 import { useEffect, useState, useRef } from "react";
 import { useSelector } from "react-redux";
 import { 
@@ -50,7 +51,7 @@ function ChatWindow({ chatid, selectedUser, setSelectedUser, onlineUsers }) {
   async function fetchmessages() {
     try {
       const res = await fetch(
-        `http://localhost:3001/message/get/${chatid}`,
+        `${API_URL}/message/get/${chatid}`,
         {
           method: "GET",
           credentials: "include",
@@ -176,7 +177,7 @@ function ChatWindow({ chatid, selectedUser, setSelectedUser, onlineUsers }) {
 
   async function sendmessage() {
      try {
-        const res = await fetch(`http://localhost:3001/message/send`, {
+        const res = await fetch(`${API_URL}/message/send`, {
           method: "POST",
           headers: {
             "content-Type":"application/json"
@@ -218,7 +219,7 @@ function ChatWindow({ chatid, selectedUser, setSelectedUser, onlineUsers }) {
         formData.append("text", text);
       }
 
-      const res = await fetch("http://localhost:3001/message/send", {
+      const res = await fetch(`${API_URL}/message/send`, {
         method: "POST",
         credentials: "include",
         body: formData
@@ -243,7 +244,7 @@ function ChatWindow({ chatid, selectedUser, setSelectedUser, onlineUsers }) {
       formData.append("file", audioBlob, "voice_message.webm");
       formData.append("messageType", "audio");
 
-      const res = await fetch("http://localhost:3001/message/send", {
+      const res = await fetch(`${API_URL}/message/send`, {
         method: "POST",
         credentials: "include",
         body: formData
@@ -260,7 +261,7 @@ function ChatWindow({ chatid, selectedUser, setSelectedUser, onlineUsers }) {
 
   async function deleteMessage(messageId) {
     try {
-      const res = await fetch(`http://localhost:3001/message/delete/${messageId}`, {
+      const res = await fetch(`${API_URL}/message/delete/${messageId}`, {
         method: "DELETE",
         credentials: "include"
       });
@@ -380,7 +381,7 @@ function ChatWindow({ chatid, selectedUser, setSelectedUser, onlineUsers }) {
     if (userObj.profilePic.startsWith("http://") || userObj.profilePic.startsWith("https://")) {
       return userObj.profilePic;
     }
-    return `http://localhost:3001/${userObj.profilePic}`;
+    return `${API_URL}/${userObj.profilePic}`;
   };
 
   const formatTime = (dateStr) => {

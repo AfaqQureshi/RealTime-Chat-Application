@@ -1,3 +1,4 @@
+import { API_URL } from "../config/api.js";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BsArrowLeft, BsCameraFill, BsPencil, BsCheck2 } from "react-icons/bs";
@@ -48,7 +49,7 @@ function EditProfile() {
     if (profilePicUrl.startsWith("http://") || profilePicUrl.startsWith("https://")) {
       return profilePicUrl;
     }
-    return `http://localhost:3001/${profilePicUrl}`;
+    return `${API_URL}/${profilePicUrl}`;
   };
 
   async function editUser() {
@@ -62,7 +63,7 @@ function EditProfile() {
         data.append("profilePic", file);
       }
 
-      const res = await fetch("http://localhost:3001/api/all/update", {
+      const res = await fetch(`${API_URL}/api/all/update`, {
         method: "PATCH",
         credentials: "include",
         body: data,

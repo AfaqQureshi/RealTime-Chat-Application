@@ -1,3 +1,4 @@
+import { API_URL } from "../config/api.js";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BsArrowLeft, BsSearch, BsCheck2, BsPersonAdd } from "react-icons/bs";
@@ -34,7 +35,7 @@ function Invite() {
 
   const fetchIncomingInvites = async () => {
     try {
-      const res = await fetch("http://localhost:3001/api/invites/my-invites", {
+      const res = await fetch(`${API_URL}/api/invites/my-invites`, {
         method: "GET",
         credentials: "include",
       });
@@ -53,7 +54,7 @@ function Invite() {
 
     try {
       setLoading(true);
-      const res = await fetch(`http://localhost:3001/api/all/search?query=${searchQuery}`, {
+      const res = await fetch(`${API_URL}/api/all/search?query=${searchQuery}`, {
         method: "GET",
         credentials: "include",
       });
@@ -70,7 +71,7 @@ function Invite() {
 
   const sendInvite = async (receiverId) => {
     try {
-      const res = await fetch("http://localhost:3001/api/invites/send", {
+      const res = await fetch(`${API_URL}/api/invites/send`, {
         method: "POST",
         credentials: "include",
         headers: {
@@ -97,7 +98,7 @@ function Invite() {
 
   const respondInvite = async (inviteId, action, senderId) => {
     try {
-      const res = await fetch("http://localhost:3001/api/invites/respond", {
+      const res = await fetch(`${API_URL}/api/invites/respond`, {
         method: "PATCH",
         credentials: "include",
         headers: {
@@ -130,7 +131,7 @@ function Invite() {
     if (userObj.profilePic.startsWith("http://") || userObj.profilePic.startsWith("https://")) {
       return userObj.profilePic;
     }
-    return `http://localhost:3001/${userObj.profilePic}`;
+    return `${API_URL}/${userObj.profilePic}`;
   };
 
   return (

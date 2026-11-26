@@ -1,0 +1,12 @@
+.git
+.gitignore
+.DS_Store
+
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/npm-debug.log
+
+Backend/serviceAccountKey.json
+Backend/uploads/*

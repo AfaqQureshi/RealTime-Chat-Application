@@ -1,3 +1,4 @@
+import { API_URL } from "../../config/api.js";
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { BsThreeDotsVertical, BsChatLeftTextFill, BsSearch } from "react-icons/bs";
@@ -18,7 +19,7 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
 
     async function fetchusers() {
         try {
-            const res = await fetch(`http://localhost:3001/api/all/users`, {
+            const res = await fetch(`${API_URL}/api/all/users`, {
                 method: "GET",
                 credentials: "include",
                 headers: {
@@ -36,7 +37,7 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
 
     async function fetchChats() {
         try {
-            const res = await fetch("http://localhost:3001/chat/get/chats", {
+            const res = await fetch(`${API_URL}/chat/get/chats`, {
                 method: "GET",
                 credentials: "include"
             });
@@ -81,7 +82,7 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
         const createChat = async () => {
             try {
                 const res = await fetch(
-                    "http://localhost:3001/chat/create/chat",
+                    `${API_URL}/chat/create/chat`,
                     {
                         method: "POST",
                         credentials: "include",
@@ -132,7 +133,7 @@ function Sidebar({chatid,setchatid, selectedUser, setSelectedUser, onlineUsers})
       if (userObj.profilePic.startsWith("http://") || userObj.profilePic.startsWith("https://")) {
           return userObj.profilePic;
       }
-      return `http://localhost:3001/${userObj.profilePic}`;
+      return `${API_URL}/${userObj.profilePic}`;
   };
     const navigate = useNavigate();
   const logouthandler = () => {

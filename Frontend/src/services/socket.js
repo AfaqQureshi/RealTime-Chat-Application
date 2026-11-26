@@ -1,6 +1,7 @@
-// src/socket.js
 import { io } from "socket.io-client";
-export const socket = io("http://localhost:3001", {
+import { API_URL } from "../config/api";
+
+export const socket = io(API_URL, {
   autoConnect: true,
   withCredentials: true,
 });

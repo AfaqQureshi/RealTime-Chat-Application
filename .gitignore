@@ -1,6 +1,21 @@
-Frontend/node_modules
-Backend/node_modules
-Backend/.env
-Backend/serviceAccountKey.json
-Frontend/.env
+# Dependencies
+Frontend/node_modules/
+Backend/node_modules/
 
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Application secrets
+Backend/serviceAccountKey.json
+
+# Frontend build output
+Frontend/dist/
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Backend/serviceAccountKey.json

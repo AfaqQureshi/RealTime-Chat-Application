@@ -1,3 +1,4 @@
+import { API_URL } from "../config/api.js";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { setcredentials} from "../features/auth/authSlice.js";
@@ -27,7 +28,7 @@ function Login(){
     const firebaseToken = await userCredential.user.getIdToken();
 
     const res = await fetch(
-      "http://localhost:3001/api/auth/firebase",
+      `${API_URL}/api/auth/firebase`,
       {
         method: "POST",
         credentials: "include",
@@ -62,7 +63,7 @@ function Login(){
       const firebaseToken = await userCredential.user.getIdToken();
 
       const res = await fetch(
-        "http://localhost:3001/api/auth/firebase",
+        `${API_URL}/api/auth/firebase`,
         {
           method: "POST",
           credentials: "include",

@@ -23,9 +23,11 @@ dotenv.config();
 const app = express();
 const server = http.createServer(app);
 
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:5173";
+
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:5173",
+    origin: FRONTEND_URL,
     credentials: true
   }
 });
@@ -33,7 +35,7 @@ const pubClient = new Redis(process.env.REDIS_URL || "redis://localhost:6379");
 const subClient = pubClient.duplicate();
 io.adapter(createAdapter(pubClient, subClient));
 
-app.use(cors({ origin: "http://localhost:5173", credentials: true }));
+app.use(cors({ origin: FRONTEND_URL, credentials: true }));
 app.use(express.json());
 app.use(urlencoded({ extended: true }));
 app.use(cookieParser());
